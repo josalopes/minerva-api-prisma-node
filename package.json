@@ -1,5 +1,5 @@
 {
-  "name": "next-saas-rbac",
+  "name": "next-saas-minerva",
   "private": true,
   "scripts": {
     "build": "turbo run build",
