@@ -2,7 +2,9 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from 'zod'
 
-import { organizationSchema } from '@saas/auth';
+// mport { roleSchema } from './../../../../../../packages/auth/src/roles';
+import { organizationSchema } from './../../../../../../packages/auth/src/models/organization';
+// import { organizationSchema } from '@saas/auth';
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/http/middlewares/auth";
 import { getUserPermissions } from "@/utils/get-user-permissions";
@@ -17,9 +19,15 @@ export async function updateOrganization(app: FastifyInstance) {
             tags: ['Organizations'],
             summary: 'Atualiza detalhes de uma organização',
             body: z.object({
-                name: z.string(),
-                domain: z.string().nullish(),
-                shouldAttachUserByDomain: z.boolean().optional()
+                nome: z.string(),
+                nomeFantasia: z.string(),
+                inscEstadual: z.string().nullable(),
+                site: z.string().nullable(),
+                dominio: z.string().nullable(),
+                nomeContato: z.string().nullable(),
+                dataAbertura: z.string().nullable(),
+                status: z.boolean(),
+                avatarUrl: z.string().nullable()
             }),
             params: z.object({
                 slug: z.string()
@@ -39,7 +47,17 @@ export async function updateOrganization(app: FastifyInstance) {
         const { slug } = request.params
         const userId = await request.getCurrentUserid()
         const { membership, organization } = await request.getUserMembership(slug)
-        const { name, domain, shouldAttachUserByDomain } = request.body
+        const { 
+            nome, 
+            nomeFantasia, 
+            inscEstadual,
+            site,
+            dominio,
+            nomeContato,
+            dataAbertura,
+            status,
+            avatarUrl,
+         } = request.body
 
         const authOrganization = organizationSchema.parse({
             id: organization.id,
@@ -50,22 +68,20 @@ export async function updateOrganization(app: FastifyInstance) {
 
         if (cannot('update', authOrganization)) {
             throw new BadRequestError('Você não tem permissão para atualizar esta organização')
-            // return reply.status(401).send({ message: 'Você não tem permissão para atualizar esta organização' })
         }
 
-        if (domain) {
+        if (dominio) {
             const organizationByDomain = await prisma.organization.findFirst({
                 where: {
-                    domain,
+                    dominio,
                     slug: {
-                        not: organization.id,
+                        not: organization.slug,
                     },
                 },
             })
 
             if (organizationByDomain) {
                 throw new BadRequestError('Já existe uma organização com este domínio')
-                // return reply.status(400).send({ message: 'Já existe uma organização com este domínio' })
             }
         }
 
@@ -74,9 +90,15 @@ export async function updateOrganization(app: FastifyInstance) {
                 id: organization.id,
             },
             data: {
-                name,
-                domain,
-                shouldAttachUserByDomain,
+                nome,
+                nomeFantasia, 
+                inscEstadual,
+                site,
+                dominio,
+                nomeContato,
+                dataAbertura,
+                status,
+                avatarUrl,
             },
         })
 

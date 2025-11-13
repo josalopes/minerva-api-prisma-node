@@ -28,11 +28,12 @@ export async function getMembers(app: FastifyInstance) {
                 200: z.object({
                     members: z.array(
                             z.object({
-                                userId: z.uuid(),
-                                id: z.uuid(),
+                                userId: z.int(),
+                                id: z.int(),
                                 role: roleSchema,
                                 name: z.string().nullable(),
-                                email: z.email(),
+                                email: z.email().nullable(),
+                                login: z.string(),
                                 avatarUrl: z.url().nullable(),
                             }),
                         ),
@@ -64,6 +65,7 @@ export async function getMembers(app: FastifyInstance) {
                         id: true,
                         name: true,
                         email: true,
+                        login: true,
                         avatarUrl: true,
                     }
                 },
@@ -76,7 +78,8 @@ export async function getMembers(app: FastifyInstance) {
             },
         })
 
-        const membersWithRole = members.map(({ user: { id: userId, ...user }, ...member }) => {
+        const membersWithRole = members
+          .map(({ user: { id: userId, ...user }, ...member }) => {
             return {
                 ...user,
                 ...member,

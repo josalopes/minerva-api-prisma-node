@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import { prisma } from "@/lib/prisma";
 import { BadRequestError } from "../-errors/bad-request-error";
+import { createUser } from '@prisma/client/sql'
 
 export async function createAccount(app: FastifyInstance) {
     app.withTypeProvider<ZodTypeProvider>().post(
@@ -15,7 +16,7 @@ export async function createAccount(app: FastifyInstance) {
                 summary: 'Cria uma nova conta de usuário',
                 body: z.object({
                     name: z.string(),
-                    email: z.email(),
+                    email: z.string(),
                     password: z.string().min(6)
                 }),
                 response: {
@@ -29,42 +30,40 @@ export async function createAccount(app: FastifyInstance) {
             },            
         }, 
         async (request, reply) => {
-            const { name, email, password } = request.body
-
-            const userWithSameEmail = await prisma.user.findUnique({
+            const geradorLoginUsuario = await prisma.seedUserLogin.findFirst({
                 where: {
-                    email
-                },
-            })
-
-            if (userWithSameEmail) {
-                // throw new BadRequestError('Este e-mail já está em uso')
-                return reply.status(400).send({ message: 'Este e-mail já está em uso' })
-            }
-
-            const [, domain] = email.split('@')
-
-            const autoJoinOrganization = await prisma.organization.findFirst({
-                where: {
-                    domain,
-                    shouldAttachUserByDomain: true,
+                    id: 1,
                 }
             })
 
+            const { name, email, password } = request.body
+
+            // const userWithSameEmail = await prisma.user.findUnique({
+            //     where: {
+            //         login                },
+            // })
+
+            // if (userWithSameEmail) {
+            //     throw new BadRequestError('Este login já está em uso')
+            // }
+
             const passwordHash = await hash(password, 6)
 
-            await prisma.user.create({
-                data: {
-                    name,
-                    email,
-                    passwordHash,
-                    member_on: autoJoinOrganization ? {
-                        create: {
-                            organizationId: autoJoinOrganization.id,
-                        }
-                    } : undefined,
-                },
-            })
+            const usuario = await prisma.$queryRawTyped(createUser(
+                name,
+                email,
+                passwordHash,
+                geradorLoginUsuario?.nextValLogin ?? 10000
+
+            ))
+
+            // await prisma.user.create({
+            //     data: {
+            //         name,
+            //         login,
+            //         passwordHash,
+            //     },
+            // })
 
             return reply.status(201).send()
         },

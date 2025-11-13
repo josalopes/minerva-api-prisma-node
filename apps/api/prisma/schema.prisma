@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["typedSql"]
 }
 
 datasource db {
@@ -7,140 +8,356 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Pessoa {
-  id         String     @id @default(uuid())
-  name       String
-  email      String     @unique
-  tipoPessoa TipoPessoa
-  createdAt  DateTime   @default(now()) @map("created_at")
-  updatedAt  DateTime   @updatedAt @map("updated_at")
+model SeedOrganization {
+  id         Int @id
+  nextValOrg Int
+
+  @@map("seed_organization")
 }
 
-enum TipoPessoa {
-  FISICA
-  JURIDICA
+model SeedUserLogin {
+  id           Int @id
+  nextValLogin Int
+
+  @@map("seed_user_login")
+}
+
+model PhysicalPerson {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String?
+  cpf       String?
+  cni       String?
+  birthDate DateTime?
+  gender    Gender?
+  status    Boolean   @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  createdBy String?  @map("created_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by")
+
+  organizationId Int             @map("organization_id")
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: NoAction)
+  addresses      AddressPerson[]
+  phones         PhonePerson[]
+
+  @@index([organizationId])
+  @@map("physical_person")
+}
+
+model AddressPerson {
+  id          Int     @id @default(autoincrement())
+  logradouro  String?
+  numero      String?
+  bairro      String?
+  cidade      String?
+  complemento String?
+  uf          String?
+  cep         String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  createdBy String?  @map("created_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by")
+
+  physycalPersonId Int            @map("physical_person_id")
+  physicalPerson   PhysicalPerson @relation(fields: [physycalPersonId], references: [id], onDelete: Cascade)
+
+  @@index([physycalPersonId])
+  @@map("address_person")
+}
+
+model PhonePerson {
+  id     Int    @id @default(autoincrement())
+  number String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  createdBy String?  @map("created_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by")
+
+  physycalPersonId Int            @map("physical_person_id")
+  physicalPerson   PhysicalPerson @relation(fields: [physycalPersonId], references: [id], onDelete: Cascade)
+
+  @@index([physycalPersonId])
+  @@map("phone_person")
+}
+
+model PhoneJuridic {
+  id     Int    @id @default(autoincrement())
+  number String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  createdBy String?  @map("created_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by")
+
+  juridicPersonId Int           @map("juridic_person_id")
+  juridicPerson   JuridicPerson @relation(fields: [juridicPersonId], references: [id], onDelete: Cascade)
+
+  @@index([juridicPersonId])
+  @@map("phone_juridic")
+}
+
+model JuridicPerson {
+  id           Int       @id @default(autoincrement())
+  cnpj         String    @unique
+  razaoSocial  String    @map("razao_social")
+  nomeFantasia String?   @map("nome_fantasia")
+  inscEstadual String?   @map("insc_estadual")
+  site         String?
+  dominio      String?
+  nomeContato  String?   @map("nome_contato")
+  dataAbertura DateTime? @map("data_abertura")
+  status       Boolean   @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  createdBy String?  @map("created_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by")
+
+  organizationId Int          @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  addresses AddressJuridic[]
+  pnones    PhoneJuridic[]
+
+  @@map("juridic_person")
+}
+
+model AddressJuridic {
+  id          Int     @id @default(autoincrement())
+  logradouro  String?
+  numero      String?
+  bairro      String?
+  cidade      String?
+  complemento String?
+  uf          String?
+  cep         String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  createdBy String?  @map("created_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by")
+
+  juridicPersonId Int           @map("juridicPerson_id")
+  juridicPerson   JuridicPerson @relation(fields: [juridicPersonId], references: [id], onDelete: Cascade)
+
+  @@index([juridicPersonId])
+  @@map("address_juridic")
+}
+
+model Member {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String?
+  cpf       String?
+  cni       String?
+  birthDate DateTime?
+  gender    Gender?
+  status    Boolean   @default(true)
+
+  logradouro  String?
+  numero      String?
+  bairro      String?
+  cidade      String?
+  complemento String?
+  uf          String?
+  cep         String?
+
+  hiredDate DateTime? @map("hired_date")
+  firedDate DateTime? @map("fired_date")
+  role      Role      @default(MEMBER)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  createdBy String?  @map("created_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by")
+
+  organizationId Int          @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  user   User @relation(fields: [userId], references: [id])
+  userId Int  @map("user_id")
+
+  @@unique([organizationId])
+  @@map("member")
 }
 
 model User {
-  id                 String         @id @default(uuid())
-  name               String?
-  email              String         @unique
-  passwordHash       String?        @map("password_hash")
-  avatarUrl          String?        @map("avatar_url")
-  createdAt          DateTime       @default(now()) @map("created_at")
-  updatedAt          DateTime       @updatedAt @map("updated_at")
-  tokens             Token[]
-  accounts           Account[]
-  invites            Invite[]
+  id           Int     @id @default(autoincrement())
+  name         String
+  login        String  @unique
+  email        String  @unique
+  passwordHash String  @map("password_hash")
+  avatarUrl    String? @map("avatar_url")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  createdBy String?   @map("created_by")
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  updatedBy String?   @map("updated_by")
+
   member_on          Member[]
   owns_organizations Organization[]
-  owns_projects      Project[]
+  tokens             Token[]
 
-  @@map("users")
+  @@map("user")
+}
+
+model Organization {
+  id               Int        @id @default(autoincrement())
+  cpfCnpj          String     @unique @map("cpf_cnpj")
+  nome             String     @map("nome")
+  nomeFantasia     String?    @map("nome_fantasia")
+  inscEstadual     String?    @map("insc_estadual")
+  site             String?
+  dominio          String?
+  nomeContato      String?    @map("nome_contato")
+  dataAbertura     DateTime?  @map("data_abertura")
+  status           Boolean    @default(true)
+  slug             String     @unique @map("slug")
+  stripeCustomerId String?    @map("stripe_customer_id")
+  avatarUrl        String?    @map("avatar_url")
+  tipoPessoa       PersonType @default(JURIDICA) @map("tipo_pessoa")
+
+  owner   User @relation(fields: [ownerId], references: [id])
+  ownerId Int  @map("user_id")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  createdBy String?   @map("created_by")
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  updatedBy String?   @map("updated_by")
+
+  subscription   Subscription?
+  members        Member[]
+  PhysicalPerson PhysicalPerson[]
+  JuridicPerson  JuridicPerson[]
+
+  @@map("organization")
+}
+
+model Subscription {
+  id      Int     @id @default(autoincrement())
+  status  String
+  plan    Plan
+  priceId String? @map("price_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  createdBy String?  @map("created_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by")
+
+  organizationId Int          @unique @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("subscription")
 }
 
 enum TokenType {
   PASSWORD_RECOVER
 }
 
-model Token {
-  id        String    @id @default(uuid())
-  type      TokenType
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String    @map("user_id")
-  createdAt DateTime  @default(now()) @map("created_at")
-
-  @@map("tokens")
-}
-
 enum AccountProvider {
   GITHUB
 }
 
-model Account {
-  id                String          @id @default(uuid())
-  provider          AccountProvider
-  providerAccountId String          @unique @map("provider_account_id")
-  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId            String          @map("user_id")
-  createdAt         DateTime        @default(now()) @map("created_at")
+enum PersonType {
+  FISICA
+  JURIDICA
+}
 
-  @@unique([provider, userId])
-  @@map("accounts")
+enum Gender {
+  MASCULINO
+  FEMININO
+}
+
+enum Plan {
+  BASIC
+  PROFESSIONAL
 }
 
 enum Role {
   ADMIN
   MEMBER
+  CHECKIN
   BILLING
 }
 
-model Invite {
-  id    String @id @default(uuid())
-  email String
-  role  Role
+model Token {
+  id        String    @id @default(uuid())
+  type      TokenType
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int       @map("user_id")
+  createdAt DateTime  @default(now()) @map("created_at")
 
-  author   User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
-  authorId String? @map("author_id")
-
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  organizationId String       @map("organization_id")
-
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@unique([email, organizationId])
-  @@index([email])
-  @@map("invites")
+  @@map("token")
 }
 
-model Member {
-  id   String @id @default(uuid())
-  role Role   @default(MEMBER)
+// model Account {
+//   id                String          @id @default(uuid())
+//   provider          AccountProvider
+//   providerAccountId String          @unique @map("provider_account_id")
+//   user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+//   userId            String          @map("user_id")
+//   createdAt         DateTime        @default(now()) @map("created_at")
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  organizationId String       @map("organization_id")
+//   @@unique([provider, userId])
+//   @@map("accounts")
+// }
 
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId String @map("user_id")
+// model Invite {
+//   id    String @id @default(uuid())
+//   email String
+//   role  Role
 
-  @@unique([organizationId, userId])
-  @@map("members")
-}
+//   author   User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+//   authorId String? @map("author_id")
 
-model Organization {
-  id                       String   @id @default(uuid())
-  name                     String
-  slug                     String   @unique
-  domain                   String?  @unique
-  shouldAttachUserByDomain Boolean  @default(false) @map("should_attach_user_by_domain")
-  avatarUrl                String?  @map("avatar_url")
-  createdAt                DateTime @default(now()) @map("created_at")
-  updatedAt                DateTime @updatedAt @map("updated_at")
+//   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+//   organizationId String       @map("organization_id")
 
-  owner   User   @relation(fields: [ownerId], references: [id])
-  ownerId String @map("user_id")
+//   createdAt DateTime @default(now()) @map("created_at")
 
-  invites  Invite[]
-  members  Member[]
-  projects Project[]
+//   @@unique([email, organizationId])
+//   @@index([email])
+//   @@map("invites")
+// }
 
-  @@map("organizations")
-}
+// model Organization {
+//   id                       String   @id @default(uuid())
+//   name                     String
+//   slug                     String   @unique
+//   domain                   String?  @unique
+//   shouldAttachUserByDomain Boolean  @default(false) @map("should_attach_user_by_domain")
+//   avatarUrl                String?  @map("avatar_url")
+//   createdAt                DateTime @default(now()) @map("created_at")
+//   updatedAt                DateTime @updatedAt @map("updated_at")
 
-model Project {
-  id          String   @id @default(uuid())
-  name        String
-  description String?
-  slug        String   @unique
-  avatarUrl   String?  @map("avatar_url")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+//   owner   User   @relation(fields: [ownerId], references: [id])
+//   ownerId String @map("user_id")
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  organizationId String       @map("organization_id")
+//   invites  Invite[]
+//   members  Member[]
+//   projects Project[]
 
-  owner   User   @relation(fields: [ownerId], references: [id])
-  ownerId String @map("owner_id")
+//   @@map("organizations")
+// }
 
-  @@map("projects")
-}
+// model Project {
+//   id          String   @id @default(uuid())
+//   name        String
+//   description String?
+//   slug        String   @unique
+//   avatarUrl   String?  @map("avatar_url")
+//   createdAt   DateTime @default(now()) @map("created_at")
+//   updatedAt   DateTime @updatedAt @map("updated_at")
+
+//   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+//   organizationId String       @map("organization_id")
+
+//   owner   User   @relation(fields: [ownerId], references: [id])
+//   ownerId String @map("owner_id")
+
+//   @@map("projects")
+// }

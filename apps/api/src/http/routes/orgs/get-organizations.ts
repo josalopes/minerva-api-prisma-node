@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/http/middlewares/auth";
-import { roleSchema } from "@saas/auth";
+import { roleSchema } from './../../../../../../packages/auth/src/roles';
 
 export async function getOrganizations(app: FastifyInstance) {
     app
@@ -21,8 +21,8 @@ export async function getOrganizations(app: FastifyInstance) {
                         200: z.object({
                                 organizations: z.array(
                                     z.object({
-                                        id: z.uuid(),
-                                        name: z.string().describe('O nome da organização'),
+                                        id: z.int(),
+                                        nome: z.string().describe('O nome da organização'),
                                         slug: z.string().describe('O nome abreviado da organização'),
                                         avatarUrl: z.url().nullable().describe('O avatar da organização'),
                                         role: roleSchema.describe('O papel dos membros da organização'),
@@ -37,7 +37,7 @@ export async function getOrganizations(app: FastifyInstance) {
                 const organizations = await prisma.organization.findMany({
                     select: {
                         id: true,
-                        name: true,
+                        nome: true,
                         slug: true,
                         avatarUrl: true,
                         members: {

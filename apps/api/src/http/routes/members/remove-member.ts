@@ -17,7 +17,7 @@ export async function removeMember(app: FastifyInstance) {
             summary: 'Remove um membro da organização',
             params: z.object({
                 slug: z.string(),
-                memberId: z.uuid(),
+                memberId: z.int(),
             }),
             response: {
                 400: z.object({

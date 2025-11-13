@@ -26,10 +26,10 @@ export async function getMembership(app: FastifyInstance) {
                             }),
                         200: z.object({
                             membership: z.object({
-                                id: z.uuid(),
+                                id: z.int(),
                                 role: roleSchema.describe('O papel do usuário na organização'),
-                                userId: z.uuid(),
-                                organizationId: z.uuid().describe('O ID da organização'),
+                                userId: z.number().int().nullable().describe('O ID do usuário (pode ser null)'),
+                                organizationId: z.int().describe('O ID da organização'),
                             })
                         }).describe('Detalhes da associação do usuário na organização'),
                     },                

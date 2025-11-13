@@ -15,7 +15,7 @@ export async function authenticateWithPassword(app: FastifyInstance) {
                 tags: ['Auth'],
                 summary: 'Autentica usuário com e-mail e senha',
                 body: z.object({
-                    email: z.email(),
+                    login: z.string(),
                     password: z.string(),
                 }),
                 response: {
@@ -29,17 +29,17 @@ export async function authenticateWithPassword(app: FastifyInstance) {
             }, 
         }, 
         async (request, reply) => {
-            const { email, password } = request.body
+            const { login, password } = request.body
 
             const userFromEmail = await prisma.user.findUnique({
                 where: {
-                email,
+                login,
                 },
             })
 
             if (!userFromEmail) {
-                // throw new BadRequestError('E-mail/senha inválido.')
-                return reply.status(400).send({ message: 'E-mail/senha inválido.' })
+                throw new BadRequestError('Login/senha inválido.')
+                // return reply.status(400).send({ message: 'E-mail/senha inválido.' })
             }
 
             if (userFromEmail.passwordHash === null) {

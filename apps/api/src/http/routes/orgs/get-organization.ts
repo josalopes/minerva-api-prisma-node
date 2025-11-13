@@ -26,15 +26,13 @@ export async function getOrganization(app: FastifyInstance) {
                             }),
                         200: z.object({
                             organizacao: z.object({
-                                id: z.uuid(),
-                                name: z.string(),
+                                id: z.int(),
+                                nome: z.string(),
                                 slug: z.string(),
-                                domain: z.string().nullable(),
-                                shouldAttachUsersByDomain: z.boolean(),
                                 avatarUrl: z.url().nullable(),
                                 createdAt: z.date(),
-                                updatedAt: z.date(),
-                                ownerId: z.uuid()
+                                updatedAt: z.date().nullable(),
+                                ownerId: z.int()
                             }),
                         })
                     },                
@@ -52,10 +50,8 @@ export async function getOrganization(app: FastifyInstance) {
 
                 const organizacao = {
                     id: organization.id,
-                    name: organization?.name,
+                    nome: organization?.nome,
                     slug: organization.slug,
-                    domain: organization.domain,
-                    shouldAttachUsersByDomain: organization.shouldAttachUserByDomain,
                     avatarUrl: organization.avatarUrl,
                     createdAt: organization.createdAt,
                     updatedAt: organization.updatedAt,
@@ -78,10 +74,8 @@ export async function getOrganization(app: FastifyInstance) {
                     {organizacao}
                     // {
                     //     id: org.id,
-                    //     name: org?.name,
+                    //     nome: org?.name,
                     //     slug: org.slug,
-                    //     domain: org.domain,
-                    //     shouldAttachUsersByDomain: org.shouldAttachUsersByDomain,
                     //     avatarUrl: org.avatarUrl,
                     //     createdAt: org.createdAt,
                     //     updatedAt: org.updatedAt,

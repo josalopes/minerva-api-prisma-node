@@ -24,9 +24,9 @@ export async function getProfile(app: FastifyInstance) {
                     }),
                     200: z.object({
                         user: z.object({
-                            id: z.string(),
-                            name: z.string().nullable(),
-                            email: z.email(),
+                            id: z.int(),
+                            name: z.string(),
+                            login: z.string().nullable(),
                             avatarUrl: z.string().nullable(),
                         }),
                     }),
@@ -43,14 +43,13 @@ export async function getProfile(app: FastifyInstance) {
                 select: {
                     id: true,
                     name: true,
-                    email: true,
+                    login: true,
                     avatarUrl: true,
                 },
             })
 
             if (!user) {
-                // throw new BadRequestError('Usuário não encontrado')
-                return reply.status(400).send({ message: 'Usuário não encontrada' })
+                throw new BadRequestError('Usuário não encontrado')
             }
 
             return reply.send({ user })

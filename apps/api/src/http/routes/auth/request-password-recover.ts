@@ -17,7 +17,7 @@ export async function requestPasswordRecovery(app: FastifyInstance) {
                 tags: ['Auth'],
                 summary: 'Recupera senha',
                 body: z.object({
-                    email: z.email()
+                    login: z.string()
                 }),              
                 response: {
                     201: z.null()
@@ -25,10 +25,10 @@ export async function requestPasswordRecovery(app: FastifyInstance) {
             }, 
         }, 
         async (request, reply) => {
-            const { email } = request.body
+            const { login } = request.body
 
             const userFromEmail = await prisma.user.findUnique({
-                where: { email },
+                where: { login },
             })
 
             if (!userFromEmail) {

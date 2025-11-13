@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/http/middlewares/auth";
 import { createSlug } from "@/utils/create-slug";
 import { BadRequestError } from "../-errors/bad-request-error";
+import { createMinOrganization, createUser } from '@prisma/client/sql'
 
 export async function createOrganization(app: FastifyInstance) {
     app
@@ -17,66 +18,101 @@ export async function createOrganization(app: FastifyInstance) {
             summary: 'Cria uma nova organização',
             securiry: [{ bearerAuth: [] }],
             body: z.object({
-                name: z.string(),
-                domain: z.string().nullish(),
-                shouldAttachUserByDomain: z.boolean().optional()
+                nome: z.string(),
+                cpfCnpj: z.string(),
+                // inscEstadual: z.string().nullable(),
+                // site: z.string().nullable(),
+                // nomeContato: z.string().nullable(),
+                // dominio: z.string(),
+                // avatarUrl: z.string().nullish(),
             }),
             response: {
                 400: z.object({
                         message: z.string(),
                     }),
                 201: z.object({
-                        organizationId: z.uuid()
+                        organizationId: z.int()
                     })
             }
         },
       }, 
       async (request, reply) => {
-        const userId = await request.getCurrentUserid()
-        const { name, domain, shouldAttachUserByDomain } = request.body
+        const geradorCodigoEmpresa = await prisma.seedOrganization.findFirst({
+            where: {
+                id: 1,
+            }
+        })
 
-        if (domain) {
-            const organizationByDomain = await prisma.organization.findUnique({
+        const userId = await request.getCurrentUserid()
+        const { nome, cpfCnpj } = request.body
+
+        const user = await prisma.user.findFirst({
+            where: {
+                id: userId
+            }
+        })
+
+        if (!user) {
+            throw new BadRequestError('Usuário não encontrado')
+        }
+
+        // if (dominio) {
+        //     const organizationByDomain = await prisma.organization.findFirst({
+        //         where: {
+        //             dominio
+        //         },
+        //     })
+
+        //     if (organizationByDomain) {
+        //         throw new BadRequestError('Já existe uma organização com este domínio')
+        //     }
+        // }
+        if (cpfCnpj) {
+            const organizationByCnpj = await prisma.organization.findUnique({
                 where: {
-                    domain
+                    cpfCnpj
                 },
             })
 
-            if (organizationByDomain) {
-                throw new BadRequestError('Já existe uma organização com este domínio')
+            if (organizationByCnpj) {
+                throw new BadRequestError('Já existe uma organização com este CPF/CNPJ')
             }
         }
 
-        const slug = createSlug(name)
+        const org = await prisma.$queryRawTyped(createMinOrganization(
+            cpfCnpj, 
+            nome, 
+            userId,
+            geradorCodigoEmpresa?.nextValOrg ?? 100000
+        ))
 
-        const organizationBySlug = await prisma.organization.findUnique({
+        const createdOrg = await prisma.organization.findFirst({
             where: {
-                slug
-            },
+                cpfCnpj
+            }
         })
 
-        if (organizationBySlug) {
-            throw new BadRequestError('Já existe uma organização com este slug')
-        }        
+        if (createdOrg) {
+            // const pessoaFisica = await prisma.physicalPerson.create({
+            //     data: {
+            //         name: user.name,
+            //         organizationId: createdOrg.id
+            //     },
+            // }) 
 
-        const organization = await prisma.organization.create({
-            data: {
-                name,
-                slug: createSlug(name),
-                domain,
-                shouldAttachUserByDomain,
-                ownerId: userId,
-                members: {
-                    create: {
-                        userId,
-                        role: 'ADMIN',
-                    },
+            const member = await prisma.member.create({
+                data: {
+                    name: user.name,
+                    email: user.email,
+                    userId,
+                    organizationId: createdOrg.id,
+                    role: 'ADMIN',
                 },
-            },
-        })
+            })
 
-        return reply.status(201).send({
-            organizationId: organization.id,
-        })
-      })
+            return reply.status(201).send({
+                organizationId: createdOrg.id,
+            })
+        }
+    })
 }

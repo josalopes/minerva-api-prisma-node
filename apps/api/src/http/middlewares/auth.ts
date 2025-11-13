@@ -27,7 +27,8 @@ export const auth = fastifyPlugin(async (app: FastifyInstance) => {
           }
         },
         include: {
-          organization: true
+          organization: true,
+          // physicalPerson: true
         }
       })
 
@@ -36,6 +37,10 @@ export const auth = fastifyPlugin(async (app: FastifyInstance) => {
       }
 
       const { organization, ...membership } = member
+
+      if (!organization) {
+        throw new BadRequestError('Organização associada ao membro não encontrada')
+      }
 
       return {
         organization,

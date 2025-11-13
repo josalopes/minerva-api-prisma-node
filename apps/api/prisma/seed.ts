@@ -2,181 +2,100 @@ import { hash } from 'bcryptjs'
 import { faker } from '@faker-js/faker'
 
 import { PrismaClient } from '@prisma/client'
+import { createMinOrganization, createUser } from '@prisma/client/sql'
 
 const prisma = new PrismaClient()
 
 async function seed() {
-    await prisma.organization.deleteMany()
-    await prisma.user.deleteMany()
-
     const passwordHash = await hash('123456', 1)
 
-    const user = await prisma.user.create({
-    data: {
-      name: 'John Doe',
-      email: 'john@acme.com',
-      avatarUrl: 'https://github.com/diego3g.png',
-      passwordHash,
-    },
-  })
-
-  const anotherUser = await prisma.user.create({
-    data: {
-      name: faker.person.fullName(),
-      email: faker.internet.email(),
-      avatarUrl: faker.image.avatarGitHub(),
-      passwordHash,
-    },
-  })
-
-  const anotherUser2 = await prisma.user.create({
-    data: {
-      name: faker.person.fullName(),
-      email: faker.internet.email(),
-      avatarUrl: faker.image.avatarGitHub(),
-      passwordHash,
-    },
-  })
-
-    await prisma.organization.create({
-        data: {
-            name: 'Acme Inc (Admin)',
-            domain: 'acme.com',
-            slug: 'acme-domain',
-            avatarUrl: faker.image.avatarGitHub(),
-            shouldAttachUserByDomain: true,
-            ownerId: user.id,
-            projects: {
-                createMany: {
-                data: [
-                    {
-                    name: faker.lorem.words(5),
-                    slug: faker.lorem.slug(5),
-                    description: faker.lorem.paragraph(),
-                    avatarUrl: faker.image.avatarGitHub(),
-                    ownerId: faker.helpers.arrayElement([
-                        user.id,
-                        anotherUser.id,
-                        anotherUser2.id,
-                    ]),
-                    },
-                    {
-                    name: faker.lorem.words(5),
-                    slug: faker.lorem.slug(5),
-                    description: faker.lorem.paragraph(),
-                    avatarUrl: faker.image.avatarGitHub(),
-                    ownerId: faker.helpers.arrayElement([
-                        user.id,
-                        anotherUser.id,
-                        anotherUser2.id,
-                    ]),
-                    },
-                    {
-                    name: faker.lorem.words(5),
-                    slug: faker.lorem.slug(5),
-                    description: faker.lorem.paragraph(),
-                    avatarUrl: faker.image.avatarGitHub(),
-                    ownerId: faker.helpers.arrayElement([
-                        user.id,
-                        anotherUser.id,
-                        anotherUser2.id,
-                    ]),
-                    },
-                ],
-                },
-            },
-            members: {
-                createMany: {
-                    data: [
-                        {
-                            userId: user.id,
-                            role: 'ADMIN',
-                        },
-                        {
-                            userId: anotherUser.id,
-                            role: 'MEMBER',
-                        },
-                        {
-                            userId: anotherUser2.id,
-                            role: 'MEMBER',
-                        },
-
-                    ]
-                }
-            }
-
-        }
+    const geradorLoginUsuario = await prisma.seedUserLogin.findFirst({
+      where: {
+        id: 1,
+      }
     })
 
-    await prisma.organization.create({
-    data: {
-      name: 'Acme Inc (Member)',
-      slug: 'acme-member',
-      avatarUrl: faker.image.avatarGitHub(),
-      ownerId: user.id,
-      projects: {
-        createMany: {
-          data: [
-            {
-              name: faker.lorem.words(5),
-              slug: faker.lorem.slug(5),
-              description: faker.lorem.paragraph(),
-              avatarUrl: faker.image.avatarGitHub(),
-              ownerId: faker.helpers.arrayElement([
-                user.id,
-                anotherUser.id,
-                anotherUser2.id,
-              ]),
-            },
-            {
-              name: faker.lorem.words(5),
-              slug: faker.lorem.slug(5),
-              description: faker.lorem.paragraph(),
-              avatarUrl: faker.image.avatarGitHub(),
-              ownerId: faker.helpers.arrayElement([
-                user.id,
-                anotherUser.id,
-                anotherUser2.id,
-              ]),
-            },
-            {
-              name: faker.lorem.words(5),
-              slug: faker.lorem.slug(5),
-              description: faker.lorem.paragraph(),
-              avatarUrl: faker.image.avatarGitHub(),
-              ownerId: faker.helpers.arrayElement([
-                user.id,
-                anotherUser.id,
-                anotherUser2.id,
-              ]),
-            },
-          ],
-        },
-      },
-      members: {
-        createMany: {
-          data: [
-            {
-              userId: user.id,
-              role: 'MEMBER',
-            },
-            {
-              userId: anotherUser.id,
-              role: 'ADMIN',
-            },
-            {
-              userId: anotherUser2.id,
-              role: 'MEMBER',
-            },
-          ],
-        },
-      },
-    },
-  })
+    const geradorCodigoEmpresa = await prisma.seedOrganization.findFirst({
+      where: {
+        id: 1,
+      }
+    })
 
+    const usuario1 = await prisma.$queryRawTyped(createUser(
+      'Fabiano',
+      'fabiano@ambientalreciclagem.com.br',
+      passwordHash,
+      geradorLoginUsuario?.nextValLogin ?? 10000
+    ))
+
+    console.log('Usuário 1: ', usuario1)
     
-}
+    const usuario2 = await prisma.$queryRawTyped(createUser(
+      'Josafa',
+      'josafa.lopes@gmail.com',
+      passwordHash,
+      geradorLoginUsuario?.nextValLogin ?? 10000
+    ))
+    
+    console.log('Usuário 2: ', usuario2)
 
+    const createdUser1 = await prisma.user.findFirst({
+      where: {
+        email: 'fabiano@ambientalreciclagem.com.br',
+      }
+    })
+    
+    const createdUser2 = await prisma.user.findFirst({
+      where: {
+        email: 'josafa.lopes@gmail.com',
+      }
+    })
+
+    if (createdUser1) {
+      const org = await prisma.$queryRawTyped(createMinOrganization(
+        '23456789100050', 
+        'Ambiental Reciclagem', 
+        createdUser1.id,
+        geradorCodigoEmpresa?.nextValOrg ?? 100000
+      ))
+
+      console.log('Organização: ', org)
+
+      const createdOrg = await prisma.organization.findFirst({
+        where: {
+          cpfCnpj: '23456789100050'
+        }
+      })
+
+      if (createdOrg) {
+        const member1 = await prisma.member.create({
+          data: {
+            name: 'Fabiano de Melo',
+            userId: createdUser1.id,
+            organizationId: createdOrg.id,
+            role: 'ADMIN',
+          },
+        })
+
+        console.log('Membro 1: ', member1)
+
+         if (createdUser2) {
+           const member2 = await prisma.member.create({
+            data: {
+              name: 'Fabiano de Melo',
+              userId: createdUser2.id,
+              organizationId: createdOrg.id,
+              role: 'MEMBER',
+            },
+          })
+
+          console.log('Membro 2: ', member2)
+
+         }
+      }
+    }
+}
+    
 seed().then(() => {
-    console.log('Database seeded!')
+  console.log('Database seeded!')
 })

@@ -17,7 +17,7 @@ export async function updateMember(app: FastifyInstance) {
             summary: 'Atualiza o papel de membro da organização',
             params: z.object({
                 slug: z.string(),
-                memberId: z.uuid(),
+                memberId: z.int(),
             }),
             body: z.object({
                 role: roleSchema
@@ -48,7 +48,7 @@ export async function updateMember(app: FastifyInstance) {
             return reply.status(400).send({ message: 'Organização inexistente' })
         }
 
-        const {role } = request.body
+        const { role } = request.body
 
         await prisma.member.update({
             where: {
